@@ -41,6 +41,26 @@ interface ResponsiveDialogProps extends BaseProps {
 
 const desktop = '(min-width: 768px)';
 
+interface ResponsiveDialogContextValue {
+  isDesktop: boolean;
+}
+
+const ResponsiveDialogContext =
+  React.createContext<ResponsiveDialogContextValue | null>(null);
+
+/**
+ * Returns the `isDesktop` value resolved once by the root `ResponsiveDialog`
+ * so every sub-component renders the same variant (Dialog vs Drawer).
+ * Independent media-query reads in each child could desync (e.g. during
+ * hydration or a resize across the breakpoint), rendering a Drawer part
+ * inside a Dialog root (or vice versa) and crashing.
+ */
+const useResponsiveDialogIsDesktop = () => {
+  const context = React.useContext(ResponsiveDialogContext);
+  const fallbackIsDesktop = useMediaQuery(desktop);
+  return context ? context.isDesktop : fallbackIsDesktop;
+};
+
 const ResponsiveDialog = ({
   children,
   ...props
@@ -48,13 +68,17 @@ const ResponsiveDialog = ({
   const isDesktop = useMediaQuery(desktop);
   const ResponsiveDialog = isDesktop ? Dialog : Drawer;
 
+  const contextValue = React.useMemo(() => ({ isDesktop }), [isDesktop]);
+
   return (
-    <ResponsiveDialog
-      {...props}
-      {...(!isDesktop && { repositionInputs: false })}
-    >
-      {children}
-    </ResponsiveDialog>
+    <ResponsiveDialogContext.Provider value={contextValue}>
+      <ResponsiveDialog
+        {...props}
+        {...(!isDesktop && { repositionInputs: false })}
+      >
+        {children}
+      </ResponsiveDialog>
+    </ResponsiveDialogContext.Provider>
   );
 };
 
@@ -63,7 +87,7 @@ const ResponsiveDialogTrigger = ({
   children,
   ...props
 }: ResponsiveDialogProps) => {
-  const isDesktop = useMediaQuery(desktop);
+  const isDesktop = useResponsiveDialogIsDesktop();
   const ResponsiveDialogTrigger = isDesktop ? DialogTrigger : DrawerTrigger;
 
   return (
@@ -78,7 +102,7 @@ const ResponsiveDialogClose = ({
   children,
   ...props
 }: ResponsiveDialogProps) => {
-  const isDesktop = useMediaQuery(desktop);
+  const isDesktop = useResponsiveDialogIsDesktop();
   const ResponsiveDialogClose = isDesktop ? DialogClose : DrawerClose;
 
   return (
@@ -93,7 +117,7 @@ const ResponsiveDialogContent = ({
   children,
   ...props
 }: ResponsiveDialogProps) => {
-  const isDesktop = useMediaQuery(desktop);
+  const isDesktop = useResponsiveDialogIsDesktop();
   const ResponsiveDialogContent = isDesktop ? DialogContent : DrawerContent;
 
   return (
@@ -108,7 +132,7 @@ const ResponsiveDialogDescription = ({
   children,
   ...props
 }: ResponsiveDialogProps) => {
-  const isDesktop = useMediaQuery(desktop);
+  const isDesktop = useResponsiveDialogIsDesktop();
   const ResponsiveDialogDescription = isDesktop
     ? DialogDescription
     : DrawerDescription;
@@ -125,7 +149,7 @@ const ResponsiveDialogHeader = ({
   children,
   ...props
 }: ResponsiveDialogProps) => {
-  const isDesktop = useMediaQuery(desktop);
+  const isDesktop = useResponsiveDialogIsDesktop();
   const ResponsiveDialogHeader = isDesktop ? DialogHeader : DrawerHeader;
 
   return (
@@ -140,7 +164,7 @@ const ResponsiveDialogTitle = ({
   children,
   ...props
 }: ResponsiveDialogProps) => {
-  const isDesktop = useMediaQuery(desktop);
+  const isDesktop = useResponsiveDialogIsDesktop();
   const ResponsiveDialogTitle = isDesktop ? DialogTitle : DrawerTitle;
 
   return (
@@ -165,7 +189,7 @@ const ResponsiveDialogFooter = ({
   children,
   ...props
 }: ResponsiveDialogProps) => {
-  const isDesktop = useMediaQuery(desktop);
+  const isDesktop = useResponsiveDialogIsDesktop();
   const ResponsiveDialogFooter = isDesktop ? DialogFooter : DrawerFooter;
 
   return (
