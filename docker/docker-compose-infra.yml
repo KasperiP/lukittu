@@ -5,6 +5,23 @@ services:
     platform: linux/amd64
     restart: unless-stopped
     shm_size: '256mb'
+    # Tuned for the 8 GB production host (shared with other containers) on SSD
+    # storage. The stock 128MB shared_buffers / random_page_cost=4 made the
+    # RequestLog statistics queries far slower than they need to be.
+    command:
+      - postgres
+      - -c
+      - shared_buffers=1GB
+      - -c
+      - effective_cache_size=3GB
+      - -c
+      - random_page_cost=1.1
+      - -c
+      - effective_io_concurrency=200
+      - -c
+      - maintenance_work_mem=128MB
+      - -c
+      - log_min_duration_statement=1000
     env_file: .env
     environment:
       POSTGRES_USER: ${DATABASE_USERNAME}
