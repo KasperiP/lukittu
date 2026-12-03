@@ -21,6 +21,7 @@ import {
   AuditLogSource,
   AuditLogTargetType,
   createWebhookEvents,
+  deleteReleasePayload,
   detachRequestLogs,
   generateMD5Hash,
   logger,
@@ -695,6 +696,304 @@ export async function PUT(
     const responseTime = Date.now() - requestTime.getTime();
 
     logger.error('Dev API: Update release failed', {
+      requestId,
+      teamId,
+      releaseId,
+      route: '/v1/dev/teams/[teamId]/releases/[releaseId]',
+      error: error instanceof Error ? error.message : String(error),
+      errorType: error?.constructor?.name || 'Unknown',
+      responseTimeMs: responseTime,
+      ipAddress,
+      userAgent,
+    });
+
+    return NextResponse.json(
+      {
+        data: null,
+        result: {
+          details: 'Internal server error',
+          timestamp: new Date(),
+          valid: false,
+        },
+      },
+      { status: HttpStatus.INTERNAL_SERVER_ERROR },
+    );
+  }
+}
+
+export async function DELETE(
+  _request: NextRequest,
+  props: { params: Promise<{ teamId: string; releaseId: string }> },
+): Promise<NextResponse<IExternalDevResponse>> {
+  const params = await props.params;
+  const { teamId, releaseId } = params;
+  const requestTime = new Date();
+  const requestId = crypto.randomUUID();
+  const headersList = await headers();
+  const userAgent = headersList.get('user-agent') || 'unknown';
+  const ipAddress = await getIp();
+
+  try {
+    logger.info('Dev API: Delete release request started', {
+      requestId,
+      teamId,
+      releaseId,
+      route: '/v1/dev/teams/[teamId]/releases/[releaseId]',
+      method: 'DELETE',
+      userAgent,
+      timestamp: requestTime.toISOString(),
+      ipAddress,
+    });
+
+    if (!teamId || !regex.uuidV4.test(teamId)) {
+      const responseTime = Date.now() - requestTime.getTime();
+
+      logger.warn('Dev API: Invalid teamId provided for release deletion', {
+        requestId,
+        providedTeamId: teamId,
+        responseTimeMs: responseTime,
+        statusCode: HttpStatus.BAD_REQUEST,
+        ipAddress,
+        userAgent,
+      });
+
+      return NextResponse.json(
+        {
+          data: null,
+          result: {
+            details: 'Invalid teamId',
+            timestamp: new Date(),
+            valid: false,
+          },
+        },
+        { status: HttpStatus.BAD_REQUEST },
+      );
+    }
+
+    if (!releaseId || !regex.uuidV4.test(releaseId)) {
+      const responseTime = Date.now() - requestTime.getTime();
+
+      logger.warn('Dev API: Invalid releaseId provided for release deletion', {
+        requestId,
+        teamId,
+        providedReleaseId: releaseId,
+        responseTimeMs: responseTime,
+        statusCode: HttpStatus.BAD_REQUEST,
+        ipAddress,
+        userAgent,
+      });
+
+      return NextResponse.json(
+        {
+          data: null,
+          result: {
+            details: 'Invalid releaseId',
+            timestamp: new Date(),
+            valid: false,
+          },
+        },
+        { status: HttpStatus.BAD_REQUEST },
+      );
+    }
+
+    const { team } = await verifyApiAuthorization(teamId);
+
+    if (!team) {
+      const responseTime = Date.now() - requestTime.getTime();
+
+      logger.warn(
+        'Dev API: API key authentication failed for release deletion',
+        {
+          requestId,
+          teamId,
+          releaseId,
+          responseTimeMs: responseTime,
+          statusCode: HttpStatus.UNAUTHORIZED,
+          ipAddress,
+          userAgent,
+        },
+      );
+
+      return NextResponse.json(
+        {
+          data: null,
+          result: {
+            details: 'Invalid API key',
+            timestamp: new Date(),
+            valid: false,
+          },
+        },
+        { status: HttpStatus.UNAUTHORIZED },
+      );
+    }
+
+    if (ipAddress) {
+      const key = `dev-releases-delete:${ipAddress}`;
+      const isLimited = await isRateLimited(key, 40, 300); // 40 requests per 5 minutes
+
+      if (isLimited) {
+        const responseTime = Date.now() - requestTime.getTime();
+
+        logger.warn('Dev API: Rate limit exceeded for release deletion', {
+          requestId,
+          teamId,
+          releaseId,
+          responseTimeMs: responseTime,
+          statusCode: HttpStatus.TOO_MANY_REQUESTS,
+          ipAddress,
+          userAgent,
+        });
+
+        return NextResponse.json(
+          {
+            data: null,
+            result: {
+              details: 'Too many requests',
+              timestamp: new Date(),
+              valid: false,
+            },
+          },
+          { status: HttpStatus.TOO_MANY_REQUESTS },
+        );
+      }
+    }
+
+    const release = await prisma.release.findFirst({
+      where: {
+        id: releaseId,
+        teamId: team.id,
+      },
+      include: {
+        file: true,
+        metadata: true,
+        product: true,
+        branch: true,
+      },
+    });
+
+    if (!release) {
+      const responseTime = Date.now() - requestTime.getTime();
+
+      logger.warn('Dev API: Release not found for deletion', {
+        requestId,
+        teamId,
+        releaseId,
+        responseTimeMs: responseTime,
+        statusCode: HttpStatus.NOT_FOUND,
+        ipAddress,
+        userAgent,
+      });
+
+      return NextResponse.json(
+        {
+          data: null,
+          result: {
+            details: 'Release not found',
+            timestamp: new Date(),
+            valid: false,
+          },
+        },
+        { status: HttpStatus.NOT_FOUND },
+      );
+    }
+
+    await detachRequestLogs('releaseId', [release.id]);
+    if (release.file) {
+      await detachRequestLogs('releaseFileId', [release.file.id]);
+    }
+
+    let webhookEventIds: string[] = [];
+
+    const response = await prisma.$transaction(
+      async (prisma) => {
+        await prisma.release.delete({
+          where: {
+            id: release.id,
+            teamId: team.id,
+          },
+        });
+
+        const responseData: IExternalDevResponse = {
+          data: {
+            releaseId: release.id,
+            deleted: true,
+          },
+          result: {
+            details: 'Release deleted successfully',
+            timestamp: new Date(),
+            valid: true,
+          },
+        };
+
+        await createAuditLog({
+          teamId: team.id,
+          action: AuditLogAction.DELETE_RELEASE,
+          targetId: release.id,
+          targetType: AuditLogTargetType.RELEASE,
+          requestBody: null,
+          responseBody: responseData,
+          source: AuditLogSource.API_KEY,
+          tx: prisma,
+        });
+
+        webhookEventIds = await createWebhookEvents({
+          eventType: WebhookEventType.RELEASE_DELETED,
+          teamId: team.id,
+          payload: deleteReleasePayload(release),
+          source: AuditLogSource.API_KEY,
+          tx: prisma,
+        });
+
+        return responseData;
+      },
+      {
+        timeout: 20000,
+      },
+    );
+
+    // Deleted before responding since a new release may reuse the same key.
+    if (release.file) {
+      try {
+        await deleteFileFromPrivateS3(
+          process.env.PRIVATE_OBJECT_STORAGE_BUCKET_NAME!,
+          release.file.key,
+        );
+      } catch (error) {
+        logger.error(
+          'Dev API: Failed to delete release file from object storage',
+          {
+            requestId,
+            teamId,
+            releaseId: release.id,
+            fileId: release.file.id,
+            error: error instanceof Error ? error.message : String(error),
+          },
+        );
+      }
+    }
+
+    after(async () => {
+      await attemptWebhookDelivery(webhookEventIds);
+    });
+
+    const responseTime = Date.now() - requestTime.getTime();
+
+    logger.info('Dev API: Release deleted successfully', {
+      requestId,
+      teamId,
+      releaseId: release.id,
+      version: release.version,
+      productId: release.productId,
+      hadFile: !!release.file,
+      responseTimeMs: responseTime,
+      statusCode: HttpStatus.OK,
+    });
+
+    return NextResponse.json(response, { status: HttpStatus.OK });
+  } catch (error) {
+    const responseTime = Date.now() - requestTime.getTime();
+
+    logger.error('Dev API: Delete release failed', {
       requestId,
       teamId,
       releaseId,
