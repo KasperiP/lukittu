@@ -190,10 +190,12 @@ export default function RecentAuditLogs() {
                                 row.email
                               ? row.email
                               : getSourceDisplayName(row.source, t)}
-                        </b>{' '}
-                        {t(
-                          `dashboard.audit_logs.actions_types.${row.action.toLowerCase()}` as any,
-                        )}
+                        </b>
+                        <span>
+                          {` ${t(
+                            `dashboard.audit_logs.actions_types.${row.action.toLowerCase()}` as any,
+                          )}`}
+                        </span>
                       </span>
                     </TableCell>
                     <TableCell>
