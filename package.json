@@ -25,7 +25,7 @@
     "packages/*"
   ],
   "engines": {
-    "node": ">=22",
+    "node": ">=26.15.1",
     "pnpm": ">=11"
   },
   "packageManager": "pnpm@11.0.8"

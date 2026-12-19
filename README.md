@@ -60,7 +60,7 @@ Each `.env` file contains configuration specific to its respective application c
 
 Ensure the following tools are installed on your system:
 
-- **Node.js** v20+ (Download from [nodejs.org](https://nodejs.org/))
+- **Node.js** v26.15.1+ (Download from [nodejs.org](https://nodejs.org/))
 - **Docker** (Install from [docker.com](https://www.docker.com/get-started))
 - **pnpm** v9.11.0+ (Package manager for Node.js, install via [pnpm.io](https://pnpm.io/))
 

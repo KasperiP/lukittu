@@ -1,7 +1,9 @@
-FROM node:24-alpine AS base
+FROM node:26.15.1-alpine AS base
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
-RUN corepack enable
+# Install the pnpm version pinned by "packageManager" in package.json
+COPY package.json /tmp/package.json
+RUN npm install -g "$(node -p "require('/tmp/package.json').packageManager.split('+')[0]")"
 
 # 1. Install dependencies only when needed
 FROM base AS deps
