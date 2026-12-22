@@ -294,16 +294,16 @@ export function RequestsAreaChart({ licenseId }: RequestsAreaChartProps) {
                   <div className="flex cursor-pointer items-center gap-2 font-medium leading-none underline">
                     {response?.comparedToPrevious.includes('-') ? (
                       <>
-                        {t('dashboard.dashboard.trending_down')}{' '}
-                        {response.comparedToPrevious}{' '}
-                        {t('dashboard.dashboard.compared_to_last_period')}
+                        <span>
+                          {`${t('dashboard.dashboard.trending_down')} ${response.comparedToPrevious} ${t('dashboard.dashboard.compared_to_last_period')}`}
+                        </span>
                         <TrendingDown className="h-4 w-4" />
                       </>
                     ) : (
                       <>
-                        {t('dashboard.dashboard.trending_up')}{' '}
-                        {response?.comparedToPrevious}{' '}
-                        {t('dashboard.dashboard.compared_to_last_period')}
+                        <span>
+                          {`${t('dashboard.dashboard.trending_up')} ${response?.comparedToPrevious ?? ''} ${t('dashboard.dashboard.compared_to_last_period')}`}
+                        </span>
                         <TrendingUp className="h-4 w-4" />
                       </>
                     )}

@@ -75,8 +75,9 @@ export default function DataCards() {
                 {data?.activeLicenses ?? 0}
               </div>
               <p className="text-xs text-muted-foreground">
-                {comparedToPrevious}{' '}
-                {t('dashboard.dashboard.compared_to_last_hour').toLowerCase()}
+                <span>
+                  {`${comparedToPrevious} ${t('dashboard.dashboard.compared_to_last_hour').toLowerCase()}`}
+                </span>
               </p>
             </>
           )}
