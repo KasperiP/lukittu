@@ -7,19 +7,15 @@ export type PlaceholderBuiltByBitSchema = z.infer<
 
 export const placeholderBuiltByBitSchema = () =>
   z.object({
-    builtbybit: z.string(),
-    steam_id: z.string(),
+    builtbybit: z.string().nullish(),
+    steam_id: z.string().nullish(),
+    version_id: z.string().nullish(),
+    version_number: z.string().nullish(),
     user_id: z.string().min(1, {
       message: 'User ID is required',
     }),
     resource_id: z.string().min(1, {
       message: 'Resource ID is required',
-    }),
-    version_id: z.string().min(1, {
-      message: 'Version ID is required',
-    }),
-    version_number: z.string().min(1, {
-      message: 'Version number is required',
     }),
     secret: z
       .string({

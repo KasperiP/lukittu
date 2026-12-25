@@ -32,7 +32,7 @@ export async function POST(
         {
           message: 'Invalid teamId',
         },
-        { status: HttpStatus.OK }, // Return 200 to prevent BuiltByBit from retrying the request
+        { status: HttpStatus.BAD_REQUEST },
       );
     }
 
@@ -86,7 +86,7 @@ export async function POST(
         {
           message: 'Team not found',
         },
-        { status: HttpStatus.OK }, // Return 200 to prevent BuiltByBit from retrying the request
+        { status: HttpStatus.NOT_FOUND },
       );
     }
 
@@ -103,7 +103,7 @@ export async function POST(
         {
           message: 'BuiltByBit integration not active',
         },
-        { status: HttpStatus.OK }, // Return 200 to prevent BuiltByBit from retrying the request
+        { status: HttpStatus.FORBIDDEN },
       );
     }
 
@@ -121,7 +121,7 @@ export async function POST(
         {
           message: 'Invalid form data',
         },
-        { status: HttpStatus.OK }, // Return 200 to prevent BuiltByBit from retrying the request
+        { status: HttpStatus.BAD_REQUEST },
       );
     }
 
@@ -154,7 +154,7 @@ export async function POST(
           message: validated.error.errors[0].message,
           field: validated.error.errors[0].path[0],
         },
-        { status: HttpStatus.OK }, // Return 200 to prevent BuiltByBit from retrying the request
+        { status: HttpStatus.BAD_REQUEST },
       );
     }
 
@@ -175,7 +175,7 @@ export async function POST(
         {
           message: 'Invalid API secret',
         },
-        { status: HttpStatus.OK }, // Return 200 to prevent BuiltByBit from retrying the request
+        { status: HttpStatus.UNAUTHORIZED },
       );
     }
 
